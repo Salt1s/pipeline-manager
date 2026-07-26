@@ -7,6 +7,28 @@ REST-сервис на Java + Spring Boot для управления графа
 - **Docker** и **Docker Compose** — основной способ запуска
 - Для локальной разработки без контейнера приложения: Java 21, Maven 3.9+
 
+## Конфигурация
+
+Скопируйте шаблон и при необходимости измените значения:
+
+```bash
+cp .env.example .env
+```
+
+Docker Compose автоматически подхватывает `.env` из корня проекта. При локальном `./mvnw spring-boot:run` тот же файл загружается через `spring.config.import`.
+
+| Переменная | Описание | По умолчанию |
+|------------|----------|--------------|
+| `POSTGRES_DB` | Имя базы данных | `pipeline_manager` |
+| `POSTGRES_USER` | Пользователь PostgreSQL | `postgres` |
+| `POSTGRES_PASSWORD` | Пароль PostgreSQL | `postgres` |
+| `POSTGRES_HOST` | Хост БД для локального запуска | `localhost` |
+| `POSTGRES_PORT` | Порт PostgreSQL на хосте | `5433` |
+| `APP_PORT` | Порт приложения на хосте (Docker) | `8080` |
+| `SERVER_PORT` | Порт Spring Boot | `8080` |
+
+Файл `.env` не коммитится в git — в репозитории лежит только `.env.example`.
+
 ## Запуск через Docker Compose
 
 Поднимает PostgreSQL и приложение одной командой, первый запуск:
@@ -43,18 +65,19 @@ docker compose down
 2. Запускается PostgreSQL и ожидается его готовность (`healthcheck`).
 3. Запускается контейнер `app`, который подключается к БД по адресу `postgres:5432`.
 
-Переменные окружения для приложения задаются в `compose.yaml`.
+Переменные окружения для приложения и PostgreSQL задаются в `.env`.
 
 ## Локальная разработка
 
 Если нужно запускать приложение на хосте, а не в контейнере:
 
 ```bash
+cp .env.example .env   # если ещё не создан
 docker compose up -d postgres
 ./mvnw spring-boot:run
 ```
 
-При таком запуске переменные окружения для приложения задаются в `application.properties`.
+Приложение подключится к PostgreSQL по `POSTGRES_HOST` и `POSTGRES_PORT` из `.env`.
 
 ## Тесты
 
@@ -135,7 +158,7 @@ curl http://localhost:8080/pipelines/1/execution-order
 - **PostgreSQL 16** — основное хранилище.
 - **Spring Data JPA** — три таблицы: `pipelines`, `nodes`, `edges`.
 - Идентификатор узла — строка, задаётся клиентом (например, `input`, `filter`). Внутри пайплайна узлы уникальны по составному ключу `(pipeline_id, node_id)`.
-- Схема создаётся автоматически через `spring.jpa.hibernate.ddl-auto=update`.
+- Схема управляется **Flyway-миграциями** в `src/main/resources/db/migration`. Hibernate только проверяет соответствие entity и БД (`ddl-auto=validate`).
 
 ### Бизнес-логика
 
@@ -143,6 +166,12 @@ curl http://localhost:8080/pipelines/1/execution-order
 - Перед добавлением ребра выполняются проверки: оба узла существуют, нет самозависимости, ребро не дублируется, граф остаётся ацикличным.
 - Алгоритм Кана вынесен в отдельный `GraphService` и покрыт unit-тестами.
 - `PipelineService` отвечает за работу с БД.
+
+### Тесты
+
+- Unit тесты для основной бизнес логики API 
+- Unit тесты для мапперов
+- Интеграционные тесты для проверки взаимодействия сервисов
 
 ### Обработка ошибок
 

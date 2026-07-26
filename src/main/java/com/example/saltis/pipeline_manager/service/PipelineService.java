@@ -9,12 +9,14 @@ import com.example.saltis.pipeline_manager.exception.DuplicateNodeException;
 import com.example.saltis.pipeline_manager.exception.EdgeAddException;
 import com.example.saltis.pipeline_manager.exception.NodeNotFoundException;
 import com.example.saltis.pipeline_manager.exception.PipelineNotFoundException;
+import com.example.saltis.pipeline_manager.mapper.EdgeMapper;
+import com.example.saltis.pipeline_manager.mapper.NodeMapper;
+import com.example.saltis.pipeline_manager.mapper.PipelineMapper;
 import com.example.saltis.pipeline_manager.repository.EdgeRepository;
 import com.example.saltis.pipeline_manager.repository.NodeRepository;
 import com.example.saltis.pipeline_manager.repository.PipelineRepository;
 import com.example.saltis.pipeline_manager.service.GraphService.DirectedEdge;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -28,11 +30,14 @@ public class PipelineService {
     private final NodeRepository nodeRepository;
     private final EdgeRepository edgeRepository;
     private final GraphService graphService;
+    private final PipelineMapper pipelineMapper;
+    private final NodeMapper nodeMapper;
+    private final EdgeMapper edgeMapper;
 
     @Transactional
     public PipelineResponse createPipeline(String name) {
         PipelineEntity pipeline = pipelineRepository.save(new PipelineEntity(name));
-        return toResponse(pipeline, List.of(), List.of());
+        return pipelineMapper.toResponse(pipeline, List.of(), List.of());
     }
 
     @Transactional
@@ -103,37 +108,21 @@ public class PipelineService {
         PipelineEntity pipeline = findPipelineOrThrow(pipelineId);
         List<String> nodeIds = loadNodeIds(pipelineId);
         List<EdgeResponse> edges = loadEdgeResponses(pipelineId);
-        return toResponse(pipeline, nodeIds, edges);
+        return pipelineMapper.toResponse(pipeline, nodeIds, edges);
     }
 
     private List<String> loadNodeIds(Long pipelineId) {
-        return nodeRepository.findByIdPipelineId(pipelineId).stream()
-                .map(node -> node.getId().getNodeId())
-                .sorted()
-                .toList();
+        List<NodeEntity> nodes = nodeRepository.findByIdPipelineId(pipelineId);
+        return nodeMapper.toSortedNodeIds(nodes);
     }
 
     private List<DirectedEdge> loadEdges(Long pipelineId) {
-        return edgeRepository.findByPipelineId(pipelineId).stream()
-                .map(edge -> new DirectedEdge(edge.getSourceNodeId(), edge.getTargetNodeId()))
-                .toList();
+        List<EdgeEntity> edges = edgeRepository.findByPipelineId(pipelineId);
+        return edgeMapper.toDirectedEdgeList(edges);
     }
 
     private List<EdgeResponse> loadEdgeResponses(Long pipelineId) {
-        return edgeRepository.findByPipelineId(pipelineId).stream()
-                .sorted(Comparator
-                        .comparing(EdgeEntity::getSourceNodeId)
-                        .thenComparing(EdgeEntity::getTargetNodeId))
-                .map(edge -> new EdgeResponse(edge.getSourceNodeId(), edge.getTargetNodeId()))
-                .toList();
-    }
-
-    private PipelineResponse toResponse(
-            PipelineEntity pipeline, List<String> nodeIds, List<EdgeResponse> edges) {
-        return new PipelineResponse(
-                pipeline.getId(),
-                pipeline.getName(),
-                new ArrayList<>(nodeIds),
-                new ArrayList<>(edges));
+        List<EdgeEntity> edges = edgeRepository.findByPipelineId(pipelineId);
+        return edgeMapper.toResponseList(edges);
     }
 }
