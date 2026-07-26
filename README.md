@@ -135,7 +135,7 @@ curl http://localhost:8080/pipelines/1/execution-order
 - **PostgreSQL 16** — основное хранилище.
 - **Spring Data JPA** — три таблицы: `pipelines`, `nodes`, `edges`.
 - Идентификатор узла — строка, задаётся клиентом (например, `input`, `filter`). Внутри пайплайна узлы уникальны по составному ключу `(pipeline_id, node_id)`.
-- Схема создаётся автоматически через `spring.jpa.hibernate.ddl-auto=update`.
+- Схема управляется **Flyway-миграциями** в `src/main/resources/db/migration`. Hibernate только проверяет соответствие entity и БД (`ddl-auto=validate`).
 
 ### Бизнес-логика
 
