@@ -7,6 +7,28 @@ REST-сервис на Java + Spring Boot для управления графа
 - **Docker** и **Docker Compose** — основной способ запуска
 - Для локальной разработки без контейнера приложения: Java 21, Maven 3.9+
 
+## Конфигурация
+
+Скопируйте шаблон и при необходимости измените значения:
+
+```bash
+cp .env.example .env
+```
+
+Docker Compose автоматически подхватывает `.env` из корня проекта. При локальном `./mvnw spring-boot:run` тот же файл загружается через `spring.config.import`.
+
+| Переменная | Описание | По умолчанию |
+|------------|----------|--------------|
+| `POSTGRES_DB` | Имя базы данных | `pipeline_manager` |
+| `POSTGRES_USER` | Пользователь PostgreSQL | `postgres` |
+| `POSTGRES_PASSWORD` | Пароль PostgreSQL | `postgres` |
+| `POSTGRES_HOST` | Хост БД для локального запуска | `localhost` |
+| `POSTGRES_PORT` | Порт PostgreSQL на хосте | `5433` |
+| `APP_PORT` | Порт приложения на хосте (Docker) | `8080` |
+| `SERVER_PORT` | Порт Spring Boot | `8080` |
+
+Файл `.env` не коммитится в git — в репозитории лежит только `.env.example`.
+
 ## Запуск через Docker Compose
 
 Поднимает PostgreSQL и приложение одной командой, первый запуск:
@@ -43,18 +65,19 @@ docker compose down
 2. Запускается PostgreSQL и ожидается его готовность (`healthcheck`).
 3. Запускается контейнер `app`, который подключается к БД по адресу `postgres:5432`.
 
-Переменные окружения для приложения задаются в `compose.yaml`.
+Переменные окружения для приложения и PostgreSQL задаются в `.env`.
 
 ## Локальная разработка
 
 Если нужно запускать приложение на хосте, а не в контейнере:
 
 ```bash
+cp .env.example .env   # если ещё не создан
 docker compose up -d postgres
 ./mvnw spring-boot:run
 ```
 
-При таком запуске переменные окружения для приложения задаются в `application.properties`.
+Приложение подключится к PostgreSQL по `POSTGRES_HOST` и `POSTGRES_PORT` из `.env`.
 
 ## Тесты
 
